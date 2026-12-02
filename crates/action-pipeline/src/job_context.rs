@@ -1,5 +1,6 @@
 use crate::abort_state::AbortState;
 use crate::event_emitter::EventEmitter;
+use crate::job_tokens::JobTokens;
 use moon_action::Action;
 use moon_daemon_client::DaemonClient;
 use moon_workspace_graph::WorkspaceGraph;
@@ -58,6 +59,9 @@ pub struct JobContext {
 
     /// Acquires a permit for concurrency
     pub semaphore: Arc<Semaphore>,
+
+    /// Acquires a token from an inherited jobserver, after the permit
+    pub job_tokens: Option<Arc<JobTokens>>,
 
     /// The project and task graphs, for use within actions
     pub workspace_graph: Arc<WorkspaceGraph>,

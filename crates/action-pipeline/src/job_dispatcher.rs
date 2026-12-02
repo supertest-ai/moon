@@ -712,6 +712,7 @@ mod tests {
             result_sender: sender,
             running_jobs: Arc::new(RwLock::new(FxHashMap::default())),
             semaphore: Arc::new(Semaphore::new(1)),
+            job_tokens: None,
             workspace_graph: Arc::new(WorkspaceGraph::default()),
         };
 

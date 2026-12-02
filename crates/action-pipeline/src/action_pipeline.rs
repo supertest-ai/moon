@@ -3,6 +3,7 @@ use crate::event_emitter::{Event, EventEmitter};
 use crate::job::Job;
 use crate::job_context::{CompletedJob, JobContext};
 use crate::job_dispatcher::JobDispatcher;
+use crate::job_tokens::JobTokens;
 use crate::subscribers::cleanup_subscriber::CleanupSubscriber;
 use crate::subscribers::console_subscriber::ConsoleSubscriber;
 use crate::subscribers::metrics_subscriber::MetricsSubscriber;
@@ -209,6 +210,7 @@ impl ActionPipeline {
             emitter: Arc::clone(&self.emitter),
             result_sender: sender,
             semaphore: Arc::new(Semaphore::new(self.concurrency)),
+            job_tokens: JobTokens::from_env().map(Arc::new),
             running_jobs: Arc::new(RwLock::new(FxHashMap::default())),
             workspace_graph: self.workspace_graph.clone(),
         };
@@ -773,6 +775,13 @@ async fn dispatch_job_with_permit(
         .await
         .expect("Failed to dispatch job!");
 
+    // With a jobserver, the permit only bounds concurrency, and the token
+    // shares the CPU with the other processes drawing from the same pool
+    let token = match &job_context.job_tokens {
+        Some(tokens) => Some(tokens.acquire().await),
+        None => None,
+    };
+
     dispatch_job(
         node,
         node_index,
@@ -783,6 +792,7 @@ async fn dispatch_job_with_permit(
     )
     .await;
 
+    drop(token);
     drop(permit);
 }
 
